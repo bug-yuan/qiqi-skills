@@ -30,6 +30,13 @@ search_kb_search  keyword: "员工借款单"  type: "doc"
 → 标题即带条目码（如「[EX-002] 功能：员工借款单」）
 ```
 
+> 📌 **工具名随 MCP 版本变化**：本文件其他处的 `search_kb_search` 在较新版本的
+> MCP 上已不存在（`get_tool_schema` 报 `tool not found`），对应能力改用
+> **`lexiang_search`**（`type=all/doc/space/team/passage`），读单个资源用 **`lexiang_fetch`**
+> （`resource=entry/space/team/file/block/smartsheet/record`）；`smartsheet_describe_record` 在较新版本
+> 亦改名为 `smartsheet_fetch` / `smartsheet_list_records`。**两套名字都要认**，先 `search_tools`
+> 查本机注册的是哪套 —— 不要把「工具名不存在」当成「能力不存在」。
+
 ### 4. 按轴筛选（能力域 / 来源轴 / 生命周期）
 
 **方式一：原生标签过滤（免费版唯一的结构化过滤手段）**
@@ -128,7 +135,7 @@ entry_list_children(parent_id: "46c16955831d4cdeaf30813b5c49d49e")   # 03 变更
 12. **覆盖度有限**：迭代发布说明中仅 14% 完全覆盖、69% 部分覆盖、17% 未覆盖。
     命中不了 ≠ 产品没有该能力 —— 先排除「公开文档外能力」（`[GOV-01]` §三），再写「知识库未覆盖」。
 13. **生命周期轴**：实测 61 条「下线」变更**全部属子功能/入口/规则级别**，
-    无一是整功能下线 → 664 条功能条目当前**无「已下线」**。判定某能力是否现行时，
+    无一是整功能下线 → 功能条目当前**无「已下线」**。判定某能力是否现行时，
     须查该条目的「版本沿革」及 `[CHG-DEPRECATED]`，而非只看生命周期轴。
 14. **⚠️ 写入时字面星号必须转义** —— 正文含 IP 通配符（`*.*.*.*`）、公式（`数量*（1+允差）`）
     等**字面星号**时，乐享 Markdown 会当作强调标记吃掉。写入前须把非成对粗体的 `*`

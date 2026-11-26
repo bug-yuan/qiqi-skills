@@ -15,7 +15,7 @@ description: 企企管理云产品知识库检索路由与引用规范（乐享�
 | 层 | 目录 entry_id | 内容 | 量 |
 | --- | --- | --- | --- |
 | `00 导航台账` | `6984988f4ddd44d087159c4b79c0b02b` | 使用手册、**登记册**、模块索引 8、能力域索引、问题路由表、变更期次索引 | 13 |
-| `01 功能原子条目` | `123c6fe190f84267905c2ee17e550cac` | 8 个模块文件夹，**一条功能一页** | 672 |
+| `01 功能原子条目` | `123c6fe190f84267905c2ee17e550cac` | 8 个模块文件夹，**一条功能一页** | 683 |
 | `02 跨模块机制` | `22d870289a2b43feb89e3c6a2040c905` | `[MECH-M1]`～`[MECH-M8]` + `[MECH-T]` 术语表（智能表格 510 条） | 9 |
 | `03 变更档案` | `46c16955831d4cdeaf30813b5c49d49e` | 总览 + 74 期次页 + 下线页 | 76 |
 | `04 治理` | `4b479781188447119e3f0b48890d1329` | `[GOV-01]`～`[GOV-06]`（来源分级 / 冲突裁决与时效 / 覆盖度 / 撰写评审与引用 / 库变更日志 / 平台能力与免费版约束） | 6 |
@@ -31,7 +31,7 @@ description: 企企管理云产品知识库检索路由与引用规范（乐享�
 | `FI` | 财务管理 | `597faeff20d84a4b814fd786fc417300` | 80 |
 | `MA` | 管理会计 | `5434d4519b794f879242569a09a014af` | 37 |
 | `GR` | 集团应用 | `ca62a9faf6f14a38abf1af1c7948aaad` | 35 |
-| `PL` | 平台与公共 | `af247447af5d4b4b9eedeb978f5db09e` | 304 |
+| `PL` | 平台与公共 | `af247447af5d4b4b9eedeb978f5db09e` | 315 |
 | `BG` | 费用预算 | `e9fcba9c9dc548499754de80b7226832` | 16 |
 
 每个模块文件夹内另有 `<域码>-000` **模块导览**页（适用场景 / 核心业务流程 / 应用准备 / 报表）。
@@ -43,18 +43,33 @@ description: 企企管理云产品知识库检索路由与引用规范（乐享�
    - 传模块文件夹 entry_id（见下表），即可拿到 `[{id, name}]`，
      **name 形如 `[EX-002] 功能：员工借款单`** —— 条目码与 entry_id 一次到手。
    - 无需先查登记册，也不受任何检索质量影响。
+   - **这是硬约束**：查某模块里有什么，**第一步就是它**，不要先用关键词搜。
 3. **取正文**：`entry_describe_ai_parse_content(entry_id)`（全文）
    或 `block_fetch_page(entry_id, render_mode="mdx")`（拿带 `data-id` 的结构，用于小节级引用）。
 4. **辅助通道（按需）**：
-   - `search_kb_search`（关键词）—— 命中标题即含条目码，适合只知功能名时。
+   - `lexiang_search`（关键词；`type="doc"`）—— 命中标题即含条目码，适合只知功能名时。
    - `[IDX-00.2-<域码>]` 模块索引页 —— `block_fetch_page(markdown)` 可读出每条的
      能力域 / 来源轴 / 生命周期 / entry_id（供按轴筛选）。
    - `search_kb_embedding_search`（语义）—— 只用于「发现线索」，**不能作为引用依据**。
 5. **未命中时**：判「知识库未覆盖」并引 `[GOV-03]`。
 
+> ⚠️ **工具名随 MCP 版本变化**：下表两列是同一能力的**不同版本叫法**，
+> 先 `search_tools` 确认本机注册的是哪一套，不要照抄某一列：
+>
+> | 用途 | 工具名（新） | 工具名（旧） |
+> | --- | --- | --- |
+> | 关键词 / 正文检索 | `lexiang_search`（`type=all/doc/space/team/passage`） | `search_kb_search` |
+> | 读单个资源 | `lexiang_fetch`（`resource=entry/space/team/file/block/smartsheet/record`） | — |
+> | 列模块条目 / 读页面正文 | `entry_list_children` / `block_fetch_page` | — |
+> | 智能表格 | `smartsheet_fetch` / `smartsheet_list_records` | `smartsheet_describe_record` |
+>
+> 名字对不上时先 `search_tools` 查一次，**不要把「工具名不存在」当成「能力不存在」**。
+
+> ⚠️ **`lexiang_search(type="doc")` 会跨空间命中，必须自己过滤**：它没有 `space_id` 参数，会同时返回产品知识库（`21c227640aab4f95b55e8daa580fd5e6`）与**客户 / 项目资料库**（如「37解决方案知识库」里的客户 PDF）的命中。**客户资料 ≠ 产品定义**：结果里 `space_id` 不是 `21c22764…` 的一律不得作产品依据。查产品定义优先 `type="passage"` + `targets=[{target_type:"space", target_id:"21c227640aab4f95b55e8daa580fd5e6"}]`，或直接走 §2 主通道。
+
 > ⚠️ **登记册（智能表格）经 MCP 读不到字段值** —— 实测 `smartsheet_list_records` /
-   `smartsheet_describe_record` / 按视图 / `lexiang_fetch(record)` 四条路径**均只返回 record_id**。
-   因此登记册**不是**可靠的机器入口；请用 §2 的 `entry_list_children` 或 §4 的索引页。
+> 按视图 / `lexiang_fetch(resource=record)` 各条路径**均只返回 record_id**。
+> 因此登记册**不是**可靠的机器入口；请用 §2 的 `entry_list_children` 或 §4 的索引页。
 
 ### 模块文件夹 entry_id（`entry_list_children` 的 parent_id）
 
