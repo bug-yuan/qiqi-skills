@@ -25,7 +25,7 @@ http://graphql.<区域>-<序号>.77hub.com/
 
 **不带 VPN 时的表现是 TCP 超时 / 请求长时间挂起，而不是报错** —— 这与「租户 ID 打错」「服务挂了」长得完全不同，不要往那两条方向排查。判定与处理见 [troubleshooting.md](troubleshooting.md) 的「症状：请求超时 / 长时间无响应 / 连接挂起」。
 
-**对照**：`qiqi` CLI 的网关 `cli.77hub.com` 解析到公网 IP（`52.83.89.64` 等），**网络层不需要 VPN**。所以断 VPN 时 `qiqi` 照常可用、本 Skill 必然不通。（`qiqi` 另有自己的鉴权与 profile 要求，那是另一回事。）
+**对照**：`qiqi` CLI 的网关 `cli.77hub.com` 解析到公网 IP，**网络层不需要 VPN**。所以断 VPN 时 `qiqi` 照常可用、本 Skill 必然不通。（`qiqi` 另有自己的鉴权与 profile 要求，那是另一回事。）
 
 ## 已验证的域名
 

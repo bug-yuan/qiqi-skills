@@ -9,6 +9,25 @@ description: 通过 77hub GraphQL 只读接口直接查询企企租户数据。�
 
 本 Skill 用于**已经知道租户集群域名和 Tenant-Id 时的直接取数**。常规业务查询仍优先用 `qiqi` CLI（`--profile <环境名>`）；本 Skill 是补充通道，用于 CLI 表达不了的自由查询、自定义对象排查和字段值核验。
 
+### 先判断：这活到底该不该用它（📌 2026-11-26 实测，先看这一节）
+
+| 你要取什么 | 用什么 | 为什么 |
+| --- | --- | --- |
+| 单个已知对象/字段的**值**（某单据某字段、某日历某时段） | **`qiqi query list`** | 一行命令，不需要域名与 TID |
+| 一次性看**字段清单/枚举/类型** | `qiqi describe fields` ＋ `ObjectField` | 见下「与 qiqi CLI 的分工」 |
+| 跨对象自由拼条件、CLI 表达不了的查询 | 本 Skill | 真正的强项 |
+| **要图片字段**（`bizType=img`） | 本 Skill 的 `ObjectField` 查询 | CLI 会静默漏 |
+
+> ⚠️ **最常见的误用**：为了查「某个已知字段的值」加载本 Skill → 发现没配 `env.local.json` → 找集群域名 → 放弃 → 回头用 CLI。
+> **这一圈纯属浪费。** 单对象单字段直接用 CLI，本 Skill 只在 CLI 表达不了时才上。
+
+### ⚠️ 没有 `env.local.json` 时的三步兜底（别硬猜域名）
+
+1. **取 Tenant-Id**：`qiqi auth status --offline --profile <环境名>` → 输出「租户: XXX (XXXXXXXXXXXXXXX)」，括号内即 TID。
+2. **⚠️ 不要用 `qiqi connection show` 当集群域名**：它给的是 CLI 网关 `https://cli.77hub.com`（公网），**不是** GraphQL 集群域名，直接套会打错地址。集群域名按 [cluster-and-tenant.md](references/cluster-and-tenant.md) 的候选逐个二分（判据：**200 = 该租户在这个集群，400 = 不在**）。
+3. **配置别名**：复制 `scripts/env.example.json` → `scripts/env.local.json`，填 `{ "envs": { "<别名>": { "host": "<集群域名>", "tid": "<TID>" } } }`；也可用 `-Server`/`-Tid` 或 `QI_GQL_HOST`/`QI_GQL_TID` 临时传入。
+4. **兜底**：如果只是为了拿一个字段值，**直接退回 `qiqi query list`** —— 比配环境快得多。
+
 - 接口**只读**，`mutation` 一律报 `Schema is not configured for mutations`，不存在写入通道。
 - 接口**无需鉴权**，租户完全由 `Tenant-Id` 请求头决定。正因如此，**必须显式指定租户**，绝不能让请求落到默认库。
 - ⚠️ **集群域名全部解析到 `10.x` 私网地址，只能在公司 VPN 隧道内访问**。未连 VPN 时的表现是 **TCP 超时 / 请求长时间无响应**，而**不是**报错——极易与「租户不对」「服务挂了」混淆，排查见 [troubleshooting.md](references/troubleshooting.md) 的「症状：请求超时 / 长时间无响应 / 连接挂起」。

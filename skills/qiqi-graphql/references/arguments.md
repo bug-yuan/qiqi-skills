@@ -53,7 +53,7 @@ scripts\gql.ps1 -Env env-a -Query '{ __type(name:"QueryType"){ fields{ name args
 
 ```graphql
 { <自定义对象>(sorts:[{name:"code",isDesending:true}], maxResult:1){ id code } }
-# → OK，{"code":"010000172026110001"}
+# → OK，{"code":"<单据编号>"}
 ```
 
 原因：GraphiQL 的 `graphiql/js/schema.js` 里 `buildQueryType(entityName)` 用固定的 `queryTypeTemplate` 给自定义对象造根字段，参数就是这个模板的 18 个。**所以服务端接受它们，只是不写进静态 schema。**
