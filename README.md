@@ -94,7 +94,7 @@ npx --yes skills@latest update qiqi-product-knowledge -g -y
 
 ### `qiqi-product-knowledge`：乐享 MCP
 
-本技能只是检索路由，**不含任何数据、token 或凭据**。真正读知识库靠乐享 MCP（`lexiang`）连接，需要在 Agent 里配好该 MCP 服务并处于 connected 状态，否则路由表能读到、正文取不到。
+本技能只是检索路由，**不含知识库正文、token 或凭据**（只含 `space_id` / `entry_id` 这类内部定位符）。真正读知识库靠乐享 MCP（`lexiang`）连接：既要在 Agent 里配好该 MCP 并处于 connected 状态，**使用者也必须是「企企产品知识库」乐享空间的成员**，否则路由表能读到、正文取不到。
 
 ### `qiqi-graphql`：`env.local.json` + VPN
 
@@ -108,12 +108,14 @@ npx --yes skills@latest update qiqi-product-knowledge -g -y
 }
 ```
 
-- 仓里**只提交** `env.example.json`（纯占位符），`env.local.json` 已在 `.gitignore` 中，不会被提交。
+- 仓里**只提交** `env.example.json`（`tid` 是 `<TENANT_ID>` 占位符，`host` 为公开示例集群域名），`env.local.json` 已在 `.gitignore` 中，不会被提交。
 - 别名键由你自己定，可以写中文；脚本不内置任何别名。
 - 解析优先级：显式参数（`-Server`/`-Tid`、`-h/--host`、`-t/--tid`）→ 环境变量 `QI_GQL_HOST` / `QI_GQL_TID` → `env.local.json` → 全无则报错并提示如何创建。
 - 用法见 `skills/qiqi-graphql/SKILL.md`；**本仓不含任何真实租户 ID**，`<TENANT_ID>` 一律由使用者本地填写。
 
 ## 目录结构
+
+根目录另有 `AGENTS.md`（面向 Agent 的维护约定）、`LICENSE`、`.gitignore`。
 
 ```
 skills/
@@ -149,7 +151,8 @@ skills/
 
 ## 脱敏与安全
 
-- 本仓是 **public**，已完成脱敏：**不含客户名称、真实 Tenant-Id、内网 IP、客户自定义对象/字段的真实 API 名**。
+- 本仓是 **public**，已完成脱敏：**不含客户名称、真实 Tenant-Id、内网 IP、真实单据编号/记录 ID、客户自定义对象/字段的真实 API 名**。
+- 刻意保留的是**集群域名清单**（`graphql.<区域>-<序号>.77hub.com`）——使用者要靠它定位集群；这些域名解析出的 `10.x` 私网 IP 一律不写。
 - 环境凭据（`env.local.json` 里的 `host` + `tid`）由使用者本地填写，**不入库**；示例一律用 `env-a`、`<TENANT_ID>` 这类占位符。
 - ⚠️ GraphQL 接口**只读、无鉴权，`Tenant-Id` 即唯一凭据**。请勿把真实 TID 提交进仓库、贴到 Issue 或发给外部。
 - GraphQL 传输为明文 HTTP，**不是安全通道**，不要在上面传敏感内容。
