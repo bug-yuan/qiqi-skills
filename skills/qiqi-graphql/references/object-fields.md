@@ -84,6 +84,7 @@ node scripts/gql.mjs -e env-a -O
 - 不传 `criteriaStr` 则返回全部对象（分页拉）。
 - `type` 取值：`document`（档案）、`bill`（单据）等。
 - `isCustomizedEntity` 可区分标准对象与自定义对象。
+- **`appName` 是对象的所属服务名**，即后端脚本 `restapi(appName, method, url, data, asAdmin, headers)` 的第 1 参。两个边界：对象名与模块名都不等于服务名，不要按名猜；同一对象在不同租户可能落在不同服务，不得写死或跨租户照抄。另注：它只存在于 `ObjectType`，**不在业务对象自身的字段清单里**。取法、反查归属与「不可由对象归属反推端点归属」见乐享 `[PL-311]`「appName 怎么取」。
 
 ## `ObjectField` 上可用的字段（79 个常用项）
 
