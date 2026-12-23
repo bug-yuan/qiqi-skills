@@ -92,7 +92,7 @@
 
 ## 二-B（方法论库）、按意图 → 落点
 
-**主通道**：`entry_list_children(0fcf700022db4503bae9ca88f12467aa)` 一次拿全 14 条。
+**主通道**：`entry_list_children(0fcf700022db4503bae9ca88f12467aa)` 一次拿全 16 条。
 
 | 意图 | 落点 | entry_id |
 | --- | --- | --- |

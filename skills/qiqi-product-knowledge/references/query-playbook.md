@@ -5,7 +5,7 @@
 | 库 | `space_id` | `root_entry_id` | 主通道 |
 | --- | --- | --- | --- |
 | 企企产品知识库（产品定义） | `21c227640aab4f95b55e8daa580fd5e6` | `6e1b57547b5041ba97d5a4a912b05939` | 模块文件夹 `entry_list_children` |
-| 企企实施方法论库（实施方法论） | `60aefbb7b7a04281890644cd51c98769` | `0fcf700022db4503bae9ca88f12467aa` | **根节点 `entry_list_children`，一次拿全 14 条** |
+| 企企实施方法论库（实施方法论） | `60aefbb7b7a04281890644cd51c98769` | `0fcf700022db4503bae9ca88f12467aa` | **根节点 `entry_list_children`，一次拿全 16 条** |
 
 ## 〇、第一步：判该进哪个库
 
@@ -39,7 +39,7 @@ entry_list_children(parent_id: "<模块文件夹 entry_id>", limit: 200)
 
 ```
 entry_list_children(parent_id: "0fcf700022db4503bae9ca88f12467aa", limit: 50)
-→ 14 条全在，name 形如 "[IMPL-202] 工时填报方案选型：标准单据 vs 自定义子表"
+→ 16 条全在，name 形如 "[IMPL-202] 工时填报方案选型：标准单据 vs 自定义子表"
 ```
 
 **两条通道都是一次调用同时拿到「编号 + entry_id + 标题」**，且不受检索质量影响。
@@ -187,7 +187,7 @@ entry_list_children(parent_id: "46c16955831d4cdeaf30813b5c49d49e")   # 03 变更
     但归属判断请读 title：`[IMPL-*]`/`[SOL-*]`/`[CASE-*]` = 方法论库。
 18. **方法论库不可用于能力判断** —— 问「支持吗／能做什么」一律走产品库 `[MECH-M9]`。
     尤其 `[SOL-304]` 是 2022 年诉求存档，11 条中 **6 条已补齐、1 条仍缺、4 条待核**（2026-12 复核口径），**当能力差距用会误导客户**。
-19. **只查产品库就写「知识库未覆盖」是常见误判** —— 必须先查方法论库（一次 `entry_list_children` 即 14 条）。
+19. **只查产品库就写「知识库未覆盖」是常见误判** —— 必须先查方法论库（一次 `entry_list_children` 即 16 条）。
 
 ## 五、与运行时技能的分工
 
@@ -229,7 +229,7 @@ entry_list_children(parent_id: "46c16955831d4cdeaf30813b5c49d49e")   # 03 变更
 
 ```
 1) entry_list_children(0fcf700022db4503bae9ca88f12467aa)
-   → 14 条，锁定 [IMPL-202] id=6679315646c34accbafcc30edd792ef5
+   → 16 条，锁定 [IMPL-202] id=6679315646c34accbafcc30edd792ef5
 2) block_fetch_page(6679315646c34accbafcc30edd792ef5)
    → 两方案对比表 / 硬冲突参数 / 选型建议三档 / 方案二四个隐性代价
 3) 需要参数本身 → 回链产品库 [PM-007] 工时记录单
