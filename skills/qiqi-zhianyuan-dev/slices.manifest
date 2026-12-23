@@ -1,0 +1,12 @@
+# 切片来源记录：各切片在《智元平台开发说明文档》中的原始行区间与生成时 sha256（追溯用，非编辑约束）
+master	智元平台开发说明文档.md
+master_lines	10829
+methodology	1-67,613-747	ede5333cf44b	开发方法论（文档头＋§0 用法与铁律＋§4 决策树／挂载点／选型／流程／陷阱）
+platform-config	68-612	96e5b306f5c6	平台定位、配置模型与迭代时间线（§1–§3）
+form-api	748-1943	49542a390d91	Form API 完整参考（表单前端脚本，§5）
+list-api	1944-3254	37f4cda19e04	List API 完整参考（列表前端脚本，§6）
+global-api	3255-4995	2c9d3ff4beeb	Global API `qiqi.*` 完整参考（§7）
+jsf-backend	4996-7842	b48f042a2e78	JSF 后端函数完整参考（§8，含 §8.5.1 @backend/ 实测结论、§8.6.1 聚合查询）
+vpage-builder	7843-10649	2a148e947a50	VPage API 与 `qiqi.builder` 完整参考（§9）
+risk-control	10650-10740	00a5954a65aa	风险控制：A 级冲突／B 级缺口／C 级不一致／交付前检查清单（§10，含 B20 聚合查询缺口）
+sources	10741-10829	29af0b94f972	文档目录与来源、证据溯源（§11，含 §11.5 聚合查询来源与校正）

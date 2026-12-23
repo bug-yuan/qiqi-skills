@@ -4,16 +4,20 @@
 
 ## 仓库定位
 
-企企 Agent 技能通用仓，**public + 内部使用许可**。只放检索规范、脚本与文档；**不放**知识库正文、客户交付资料、任何凭据。
+企企 Agent 技能仓，**public + 内部使用许可**。只放检索规范、脚本、模板与文档；**不放**知识库正文、客户交付资料、源文档原件或任何凭据。
 
-两个技能，边界不可混用：
+四个技能，边界不可混用：
 
 | 技能 | 回答什么 | 依赖 |
 | --- | --- | --- |
 | `qiqi-product-knowledge` | 产品**怎么定义**（功能 / 字段 / 枚举 / 规则 / 审批流 / 版本变更 / 能力边界）＋ 实施**怎么落地**（顺序 / 期初 / 选型 / 行业方案 / 案例） | 乐享 MCP（`lexiang`），两库：产品库 `21c22764…` + 方法论库 `60aefbb7…` |
 | `qiqi-graphql` | **某租户的实际数据是什么** | 公司 VPN + 自建 `env.local.json` |
+| `qiqi-delivery-docs` | 交付两份文档**怎么生成与校验**（需求文档 / 解决方案的编排顺序、编号承接、覆盖状态、流程与需求对齐，只产本地 `.md`） | 模板与检查清单内置于技能；产品定义走 `qiqi-product-knowledge`、API 契约走 `qiqi-zhianyuan-dev`、租户事实走 `qiqi-cli` 实测 |
+| `qiqi-zhianyuan-dev` | **智元平台脚本怎么写与排查**（Form / List / VPage / `qiqi.builder` 前端脚本、JSF 后端脚本、挂载点与入口点、A 级文档冲突、聚合/分组查询） | 官方文档切片内置于技能；产品定义走 `qiqi-product-knowledge`、租户事实走 `qiqi-cli` 实测、`restapi` 端点以乐享 `[PL-311]` 为准 |
 
-产品定义 ≠ 租户事实；GraphQL 结果 ≠ 用户可见数据（该接口无鉴权、不走数据权限）。写任何结论前先读 [README.md](README.md) 的「事实边界」一节。
+产品定义 ≠ API 契约 ≠ 租户事实；GraphQL 结果 ≠ 用户可见数据（该接口无鉴权、不走数据权限）。写任何结论前先读 [README.md](README.md) 的「事实边界」一节。
+
+冲突裁决：**实测 > 客开内部文档 🔒 > 在线文档 + 知识库（取发布日期较晚者）**。`qiqi-zhianyuan-dev/references/risk-control.md` §10.1 的 A 级文档矛盾不得凭常识二选一，必须实测或保留两种写法并标注。原 `qiqi-dev-skills` 的两个技能已并入本仓，唯一编辑入口仍是本仓 `skills/`。
 
 **乐享双库分工（本仓内不可混放）**：
 
@@ -38,6 +42,8 @@ npx --yes skills@latest add bug-yuan/qiqi-skills -g -a universal -s <技能名> 
 
 - `skills/<技能名>/SKILL.md`：唯一入口，frontmatter 必含 `name`、`description`。`description` 是 Agent 判断「何时该用」的唯一依据，必须写触发场景，不是功能摘要。
 - `skills/<技能名>/references/*.md`：按主题拆分。SKILL.md 只放索引与硬规则，正文下沉到 references，避免入口文件膨胀。
+- `skills/qiqi-zhianyuan-dev/notes.md`：按需补充说明（三方分工、实测路径、已知限制）；`references/` 下 9 份《智元平台开发说明文档》逐字切片 + 1 份手写件 `restapi-endpoints.md`，均可直接编辑；改完按需同步头部 `sha256` 与 `slices.manifest`（仅追溯）。不引入生成器、校验脚本或源文档原件。
+- `skills/qiqi-delivery-docs/templates/`：交付文档模板与检查清单的唯一来源。不要把模板复制到工作区或仓内其他目录，造成双源漂移；改完按 `references/check-rules.md` 自查编号承接。
 - `skills/<技能名>/scripts/`：可执行脚本。必须**零内置环境**——解析顺序固定为「显式参数 → 环境变量 → 本地 json → 报错提示」；路径基于 `$PSScriptRoot` / `import.meta.url`，不得写绝对路径或用户名。
 - `env.local.json` 永不入库；示例只能叫 `env.example.json`，`tid` 必须是 `<TENANT_ID>` 这类占位符。
 
@@ -66,7 +72,7 @@ git grep -nE '\b[0-9a-fA-F]{15}\b' -- skills   # 15 位 TID 形态
 
 新增技能还要同步四处：
 
-1. `README.md`「仓内两个技能」表
+1. `README.md`「仓内四个技能」表
 2. `README.md` 安装命令（必须带 `-s <技能名>`）
 3. `README.md` 目录结构
 4. 本文件「仓库定位」表
