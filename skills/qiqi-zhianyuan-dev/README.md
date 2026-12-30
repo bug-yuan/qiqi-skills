@@ -53,6 +53,7 @@ qiqi-zhianyuan-dev/
 | API 契约、开发方法论 | **本技能** |
 | 产品定义（字段类型、预置规则、哪年上线） | `qiqi-product-knowledge`（乐享 v2） |
 | 当前租户事实（是否开通、脚本实际内容、编译产物） | `qw` CLI 实测（配置定义用 `qw find` / `qw read`，运行态数据用 `qw data`） |
+| 把脚本直接部署到租户（新建 / 更新 / 发布） | 本技能 `notes.md` §2.7：`qw change` + `script.upsert` + `lifecycle: PUBLISH`（`qw 0.1.5` 实测） |
 
 冲突裁决：**实测 > 客开内部文档 🔒 > 在线文档 + 知识库（取较晚者）**。
 

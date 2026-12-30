@@ -51,7 +51,7 @@ qw auth list                                 # 查看本机保存的身份及绑
 ```
 
 - **只读核验**：配置定义与脚本正文用 `qw find` / `qw read`（例：`qw find jsf <脚本名> --format json` → `qw read jsf:<脚本名> --view detail --format json`）；运行态数据用 `qw data query list ...`；无落库验证 JSF / 视图 / 规则 / 表达式用 `qw test`。
-- **配置变更**：`qw change schema` 离线查变更模型，`qw change plan` 做只读预检并生成计划，`qw change apply` 才提交；**`apply` 前必须取得用户确认**，常规排查只读。
+- **配置变更**：`qw change schema` 离线查变更模型，`qw change plan` 做只读预检并生成计划，`qw change apply` 才提交；**`apply` 前必须取得用户确认**，常规排查只读。脚本的新建与发布已实测可直接走 `qw change`，见 §2.7。
 - 本章的命令已按 `qw` 写法迁移；标注 2026-10 至 2026-11 的历史结论是当时 `qiqi` / 编辑器实测，保留原工具名与日期，不把它们写成已由 `qw` 复测的结论。
 
 ### 2.1 只读查询脚本定义与挂载
@@ -241,6 +241,76 @@ qw data query list ObjectField `
 - `--input` 不得与逐项查询参数混用，`<ObjectType>` 仍是位置参数（以 `qw data query list --help` 为准）。
 - 字段不存在时，历史 `qiqi` 会报 `QUERY_DSL_FIELD_UNAVAILABLE`（`path` 指出第几个字段）；`qw` 的报错以实际版本为准。关系字段（`a.b.title`）多数不可查 → 先用 `qw data describe fields`、`qw read field:<ObjectType>/*` 或 GraphQL `ObjectField` 确认字段名再过滤。
 
+### 2.7 用 `qw` 直接新建并发布脚本（📌 2026-12-23～28 实测）
+
+**结论：`qw change` 可以直接把脚本新建并发布到租户，不需要再去 Web 端点「发布」。** `qw 0.1.5` 在测试租户实测通过；发布用变更包里的 `lifecycle: PUBLISH`，`qw change plan` 会显示 `[PUBLISH]`，`qw change apply` 后的自动核验为「已发布生效」/「已发布并绑定生效」。
+
+| 脚本类型 | 已实测的变更写法 | 实测结果 |
+| --- | --- | --- |
+| 后端 JSF（公共） | `op: script.upsert`、`kind: JSF`、`lifecycle: PUBLISH`，**省略 `objectTypes`** | `released: true`；`qw test jsf:<脚本名>` 实际调用返回正确结果；`qw 0.1.5` 会在 Web「公共后端脚本」列表可见 |
+| 后端 JSF（对象级） | 同上，写 `objectTypes: ["<ObjectType>"]`；流程触发可用 `scenarioType: JsfScenarioType.workflow`、`frontEndCallable: false` | `released: true`；写入对应的 `JsfDefinitionObjectType(objectType="<ObjectType>")`；Web 对象「后端脚本」列表可见 |
+| 前端表单脚本 | `kind: FORM_SCRIPT`、`owner: <ObjectType>`、`lifecycle: PUBLISH`、`injectionTime: ScriptInjectionTime.addOrEdit`、`scope: RuleScope.allForms` | 自动核验「前端脚本已发布并绑定生效」；Web 对象「前端脚本 → 表单」列表可见 |
+| 前端列表脚本 | 共用 `script.upsert`，本次**未实测** | 不写成已支持；以 `qw change schema script.upsert:LIST_SCRIPT --example` 与目标租户 `plan` 为准 |
+
+#### 最小变更包（公共后端 JSF）
+
+```text
+changes/<变更包>/
+├─ changeset.yaml
+└─ scripts/
+   └─ MyBackendScript.js
+```
+
+```yaml
+summary: 新建并发布公共 JSF 示例
+operations:
+  - op: script.upsert
+    kind: JSF
+    name: MyBackendScript
+    title: 示例公共后端脚本
+    description: 仅用于说明 qw 直接发布脚本的最小变更包
+    lifecycle: PUBLISH
+    scenarioType: JsfScenarioType.frontend
+    frontEndCallable: true
+    ordinal: 0
+    sourceFile: ./scripts/MyBackendScript.js
+```
+
+```js
+return async function MyBackendScript(input) {
+  return { ok: true, echo: input === undefined ? null : input };
+};
+```
+
+- 对象级 JSF：在上面的操作中追加 `objectTypes: ["<ObjectType>"]`；若为工作流触发，改 `scenarioType: JsfScenarioType.workflow`、`frontEndCallable: false`。
+- 表单脚本使用单独的操作，已实测字段为：`op: script.upsert`、`kind: FORM_SCRIPT`、`owner: <ObjectType>`、`name`、`title`、`lifecycle: PUBLISH`、`injectionTime: ScriptInjectionTime.addOrEdit`、`scope: RuleScope.allForms`、`sourceFile`。以 `qw change schema script.upsert:FORM_SCRIPT --example` 核对当前版本完整必填项。
+- **源码必须以 `return async function ...` 开头**。实测把 `//` 注释写在 `return` 之前时，`qw test` 会把文件求值成 `[function]` 而不执行；把注释放进函数体内即可。
+- `qw 0.1.5` 预检会对含数字等不符合 Web 函数名规则的 JSF 名称给 `JSF_NAME_WEB_INCOMPATIBLE` 警告；实测用纯英文字母命名后 `diagnostics: []`。新建 JSF 统一用纯英文字母名称。
+
+#### 操作与验证顺序
+
+```powershell
+qw --version
+qw workspace status
+
+# 1) 本地无落库沙盒自测（args-file 可选；按脚本实际入参准备 JSON）
+qw test ./changes/<变更包>/scripts/MyBackendScript.js --scenario frontend --args-file <args.json> --format json
+
+# 2) 只读预检：要求 valid: true，actionSummary 含 [PUBLISH]，核对 diagnostics
+qw change plan ./changes/<变更包> --format json
+
+# 3) 向用户展示计划并取得明确确认后，才正式提交（真实写租户配置）
+qw change apply ./changes/<变更包> --format json
+
+# 4) 回读与线上调用验收
+qw read jsf:<脚本名> --view summary --format json
+qw test jsf:<脚本名> --args-file <args.json> --format json
+```
+
+- **更新已有脚本**：先 `qw read jsf:<脚本名> --view editable --out changes/<变更包>` 拉回当前 YAML 与源码，或 `qw change extract jsf:<脚本名> --out changes/<变更包>`；改完仍走 `plan` → 确认 → `apply`。不要凭旧导出直接覆盖。
+- **公共 JSF 的版本差异**：`qw 0.1.4` 新建公共 JSF 会漏写 `JsfDefinitionObjectType(objectType="")`，脚本虽已发布可调用但不在 Web「公共后端脚本」列表显示；`qw 0.1.5` 修复了**新写入路径**，省略 `objectTypes` 即可正确写入并可见。`0.1.5` 不会回填旧版本创建的历史记录，旧脚本需重新创建或由平台补数据。公共 JSF 交付前确认 `qw --version` 为 `0.1.5` 或更高。
+- **写入边界**：`qw change apply` 会真实写租户，`apply` 前必须取得用户确认；测试脚本验证后及时通过 Web 删除或停用清理，不要把测试记录留在生产。脚本的变更算子为 `script.upsert`（未提供 `script.delete`）。
+
 ---
 
 ## 三、本技能的已知限制
@@ -250,6 +320,7 @@ qw data query list ObjectField `
 3. **`unapprove` 仍是空白**：语义未知（§10.2 B18）。**未声明的 `restapi` 已补录**：乐享 `[PL-311]` 自 2026-11-04 起收录端点与 `appName`，此后持续增补（另有 `task/ForceDeleteTask`、`ResourcePlan`、`Currency/rates`、`ProjectTask start`/`finish` 等本技能未展开的端点）。**条数与清单以 `[PL-311]` 当前页为准，本文件不写死**；本技能只保留请求载荷与自查顺序（`references/restapi-endpoints.md`）。
 4. **示例代码本身可能有错**：§10.3 C4 记录了多处示例自身语法错误（缺逗号、未声明变量、`wdith` 拼写、非法枚举值等）。复制示例前先按 §A 级冲突核对。
 5. **聚合查询（group by）只有租户实测口径**：`AggregateQueryList` / `havingStr` / `isGroup` 官方零记载（§10.2 B20），§8.6.1 的内容来自客开内部 wiki 校正 + 单一租户实测（2026-11-18）。**`maxResult` 硬上限、`havingStr` 运算符全集、聚合是否走数据权限未验证**；换租户前先按 §8.6.1 的最小样例复核。
+6. **直接发布路径的实测范围**：§2.7 的结论来自 `qw 0.1.5` 测试租户（2026-12-23～28），已验证公共/对象级 JSF 与前端表单脚本；**列表脚本、VPage 脚本、工作流挂载注册等未逐一实测**。`qw` 能力随版本演进，操作前以 `qw --version`、`qw change schema` 和目标租户 `plan` 为准。
 
 ---
 

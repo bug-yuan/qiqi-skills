@@ -1,6 +1,6 @@
 ---
 name: qiqi-zhianyuan-dev
-description: 在企企智元平台（低代码扩展平台）上编写前端脚本（Form / List / VPage / qiqi.builder）与后端脚本（JSF）、或排查脚本不生效/报错/行为不符时使用。提供能力选型决策树、脚本挂载点与入口点、API 契约查询路由、官方文档自相矛盾（A 级冲突）清单、常见陷阱、脚本写法尺度（避免过度封装与过度配置）与交付前检查清单。需要写 GraphQL 聚合/分组查询（AggregateQueryList、aggr(expr, isGroup)、havingStr）时也查本技能 §8.6.1。产品定义走 qiqi-product-knowledge，租户事实走 qw CLI 实测（配置定义 qw find/read，运行态数据 qw data）。
+description: 在企企智元平台（低代码扩展平台）上编写前端脚本（Form / List / VPage / qiqi.builder）与后端脚本（JSF）、直接通过 qw 发布脚本到租户，或排查脚本不生效/报错/行为不符时使用。提供能力选型决策树、脚本挂载点与入口点、API 契约查询路由、官方文档自相矛盾（A 级冲突）清单、常见陷阱、脚本写法尺度（避免过度封装与过度配置）与交付前检查清单。需要写 GraphQL 聚合/分组查询（AggregateQueryList、aggr(expr, isGroup)、havingStr）时也查本技能 §8.6.1。产品定义走 qiqi-product-knowledge，租户事实走 qw CLI 实测（配置定义 qw find/read，运行态数据 qw data）。
 ---
 
 # 智元平台脚本开发与排查
@@ -12,7 +12,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 本技能是**导航层**，正文在 `references/`：**9 份**为《智元平台开发说明文档》的**逐字切片**，**1 份**（`restapi-endpoints.md`）为手写件、只收 `restapi` 的请求载荷与自查顺序（端点清单以乐享 `[PL-311]` 为准）。三条边界：
 
 1. **产品定义**（有哪些数据项类型、预置规则、某能力哪年上线）→ 走 `qiqi-product-knowledge`（乐享「企企产品知识库」）。不要在 API 契约里找产品定义。
-2. **当前租户事实**（是否开通智元、有没有「开发者」角色、**某脚本到底怎么写的**、编译产物长什么样）→ 走 `qw` **实测**：配置定义与脚本正文用 `qw find` / `qw read`，运行态数据用 `qw data`；配置写入才用 `qw change`（`apply` 前必须取得用户确认）。本文档不作保证，任何切片都不构成租户事实，历史实测也不构成 `qw` 复测结论。
+2. **当前租户事实**（是否开通智元、有没有「开发者」角色、**某脚本到底怎么写的**、编译产物长什么样）→ 走 `qw` **实测**：配置定义与脚本正文用 `qw find` / `qw read`，运行态数据用 `qw data`；配置写入才用 `qw change`（`apply` 前必须取得用户确认）。**`qw 0.1.5` 已实测可用 `script.upsert` + `lifecycle: PUBLISH` 直接新建并发布 JSF / 表单脚本**，完整变更包与验证步骤见 `notes.md` §2.7。本文档不作保证，任何切片都不构成租户事实，历史实测也不构成 `qw` 复测结论。
 3. **API 契约**（函数名、参数、返回值、入口点）→ `references/`。但**当 §10 列出文档矛盾时，一律以实测为准**。
 
 > ⚠️ **在线文档查不到 ≠ 不存在。** 企企官方在线文档并非记载全部功能；部分能力只在客开内部资料中说明（如 `@backend/` 引用公共后端脚本、未声明的后端函数 `unapprove`、若干未声明的 `restapi`）。见 `references/sources.md` §11.4 与 `references/risk-control.md` §10.2 B17/B18。**`restapi` 的端点清单与 `appName` 见乐享 `[PL-311]`；请求载荷见 `references/restapi-endpoints.md`。**
@@ -20,7 +20,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 ## 三条铁律
 
 1. **先配置，后脚本。** 第一选择永远是「数据项 + 业务规则 + 自定义规则」。脚本是兜底手段，官方表述为「当数据项及预置规则、自定义规则仍无法满足需求时」才使用。**绝大多数需求不需要脚本。**
-2. **不发布即不生效。** 前端脚本改完不点「发布」等于没写。这是最高频踩坑点。
+2. **不发布即不生效。** 前端脚本改完不点「发布」等于没写。这是最高频踩坑点。经 `qw` 交付时在变更里写 `lifecycle: PUBLISH` 才算发布（见 `notes.md` §2.7）；`SAVE_DRAFT` 只是草稿。
 3. **脚本里引用的是 API 名称，不是显示名。** 选项值用 `API名称.选项值编码`（如单据状态已生效 `BillStatus.effective`）。
 
 ## 按任务路由
@@ -31,6 +31,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | 表单前端脚本：默认值、联动、动态过滤、提交前校验                                                                                          | `references/form-api.md`                                 |
 | 列表前端脚本：工具栏按钮、行按钮、批量动作                                                                                             | `references/list-api.md` ＋ `references/global-api.md`    |
 | 后端脚本：生效后联动、弃审拦截、调外部接口、发邮件                                                                                         | `references/jsf-backend.md`                              |
+| **把脚本直接新建 / 更新并发布到租户**（`qw script.upsert`、`lifecycle: PUBLISH`、公共/对象级 JSF、表单脚本）                                            | `notes.md` §2.7                                          |
 | **要按维度分组统计**（`AggregateQueryList` / `group by` / `having`，后端 `graphql()` 或列表 `PageContext.graphql()`）                    | `references/jsf-backend.md` §8.6.1                       |
 | **脚本里要调内部 REST 接口**（生单映射、批量提交/弃审/删除/新增/修改、定时任务、到账通知）                                                                    | 先查 `[PL-311]` 拿端点清单与红线 → 再读 `references/restapi-endpoints.md` §1 载荷 |
 | 自定义页面 / 动态表单弹窗                                                                                                    | `references/vpage-builder.md`                            |
