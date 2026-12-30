@@ -12,7 +12,7 @@ description: 生成与校验企企交付两份文档（需求文档 / 解决方�
 1. **模板正文** → 本技能 `templates/`（`-a universal` 安装后在 `~/.agents/skills/qiqi-delivery-docs/templates/`，Windows 即 `%USERPROFILE%\.agents\skills\qiqi-delivery-docs\templates\`）。工作区不保留模板副本，创建文档一律复制本技能的模板。
 2. **产品定义**（标准能力是否够、字段类型、预置规则）→ 走 `qiqi-product-knowledge`。
 3. **API 契约**（函数签名、挂载点、入口函数）→ 走 `qiqi-zhianyuan-dev`。
-4. **租户事实**（是否开通智元、字段真实 API 名称）→ 走 `qiqi-cli` **实测**，不猜。
+4. **租户事实**（是否开通智元、字段真实 API 名称）→ 走 `qw` CLI **实测**（配置定义用 `qw find` / `qw read`，运行态数据用 `qw data`），不猜。
 
 > ⚠️ 本技能**不生成内容**——它不替你写需求条目、不做选型判断。它保证的是：顺序对、编号对、该承接的承接了、该验的验了。
 

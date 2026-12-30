@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | `qiqi-product-knowledge` | 产品**怎么定义**（功能 / 字段 / 枚举 / 规则 / 审批流 / 版本变更 / 能力边界）＋ 实施**怎么落地**（顺序 / 期初 / 选型 / 行业方案 / 案例） | 乐享 MCP（`lexiang`），两库：产品库 `21c22764…` + 方法论库 `60aefbb7…` |
 | `qiqi-graphql` | **某租户的实际数据是什么** | 公司 VPN + 自建 `env.local.json` |
-| `qiqi-delivery-docs` | 交付两份文档**怎么生成与校验**（需求文档 / 解决方案的编排顺序、编号承接、覆盖状态、流程与需求对齐，只产本地 `.md`） | 模板与检查清单内置于技能；产品定义走 `qiqi-product-knowledge`、API 契约走 `qiqi-zhianyuan-dev`、租户事实走 `qiqi-cli` 实测 |
-| `qiqi-zhianyuan-dev` | **智元平台脚本怎么写与排查**（Form / List / VPage / `qiqi.builder` 前端脚本、JSF 后端脚本、挂载点与入口点、A 级文档冲突、聚合/分组查询） | 官方文档切片内置于技能；产品定义走 `qiqi-product-knowledge`、租户事实走 `qiqi-cli` 实测、`restapi` 端点以乐享 `[PL-311]` 为准 |
+| `qiqi-delivery-docs` | 交付两份文档**怎么生成与校验**（需求文档 / 解决方案的编排顺序、编号承接、覆盖状态、流程与需求对齐，只产本地 `.md`） | 模板与检查清单内置于技能；产品定义走 `qiqi-product-knowledge`、API 契约走 `qiqi-zhianyuan-dev`、租户事实走 `qw` CLI 实测 |
+| `qiqi-zhianyuan-dev` | **智元平台脚本怎么写与排查**（Form / List / VPage / `qiqi.builder` 前端脚本、JSF 后端脚本、挂载点与入口点、A 级文档冲突、聚合/分组查询） | 官方文档切片内置于技能；产品定义走 `qiqi-product-knowledge`、租户事实走 `qw` CLI 实测、`restapi` 端点以乐享 `[PL-311]` 为准 |
 
 产品定义 ≠ API 契约 ≠ 租户事实；GraphQL 结果 ≠ 用户可见数据（该接口无鉴权、不走数据权限）。写任何结论前先读 [README.md](README.md) 的「事实边界」一节。
 
@@ -46,6 +46,8 @@ npx --yes skills@latest add bug-yuan/qiqi-skills -g -a universal -s <技能名> 
 - `skills/qiqi-delivery-docs/templates/`：交付文档模板与检查清单的唯一来源。不要把模板复制到工作区或仓内其他目录，造成双源漂移；改完按 `references/check-rules.md` 自查编号承接。
 - `skills/<技能名>/scripts/`：可执行脚本。必须**零内置环境**——解析顺序固定为「显式参数 → 环境变量 → 本地 json → 报错提示」；路径基于 `$PSScriptRoot` / `import.meta.url`，不得写绝对路径或用户名。
 - `env.local.json` 永不入库；示例只能叫 `env.example.json`，`tid` 必须是 `<TENANT_ID>` 这类占位符。
+- **运行时 CLI 名称**：新写的运行态取数与配置核验统一指向 `qw`（运行态 `qw data`；配置定义 `qw find` / `qw read`；无落库验证 `qw test`；配置写入 `qw change`，`apply` 前必须取得用户确认）。历史 `qiqi` / `qiqi query` 实测证据保留原工具名与日期，不得改写成 `qw` 结论；改用 `qw` 重测后才更新结论。`qiqi.*` 与 `@qiqi/*` 是智元平台脚本注入的全局对象/模块路径，不是 CLI，禁止替换。
+- **qw 租户身份**：`qw` 的业务命令没有单条 `--profile`，靠工作区 `weave.json` 绑定租户；执行前先看 `qw workspace status`，未绑定时按团队规范在目标项目用 `qw workspace init` 初始化，不要把 `qiqi` 的 `--profile` 用法复制给 `qw`。
 
 ## 脱敏红线（提交前必查）
 

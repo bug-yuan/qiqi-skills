@@ -1,37 +1,37 @@
 ---
 name: qiqi-graphql
-description: 通过 77hub GraphQL 只读接口直接查询企企租户数据。当需要跨用户名/组织/对象做自由查询、排查数据、验证字段值、取自定义对象数据，或 qiqi CLI 覆盖不到时使用。按集群域名 + Tenant-Id 定位租户，用 GraphQL 查询语句取数。
+description: 通过 77hub GraphQL 只读接口直接查询企企租户数据。当需要跨用户名/组织/对象做自由查询、排查数据、验证字段值、取自定义对象数据，或 qw CLI 覆盖不到时使用。按集群域名 + Tenant-Id 定位租户，用 GraphQL 查询语句取数。
 ---
 
 # 企企 GraphQL 只读查询
 
 ## 适用边界
 
-本 Skill 用于**已经知道租户集群域名和 Tenant-Id 时的直接取数**。常规业务查询仍优先用 `qiqi` CLI（`--profile <环境名>`）；本 Skill 是补充通道，用于 CLI 表达不了的自由查询、自定义对象排查和字段值核验。
+本 Skill 用于**已经知道租户集群域名和 Tenant-Id 时的直接取数**。常规业务查询与数据验收仍优先用 `qw` CLI（运行态 `qw data`，租户由 `weave.json` 工作区绑定）；本 Skill 是补充通道，用于 CLI 表达不了的自由查询、自定义对象排查和字段值核验。
 
 ### 先判断：这活到底该不该用它（📌 2026-11-26 实测，先看这一节）
 
 | 你要取什么 | 用什么 | 为什么 |
 | --- | --- | --- |
-| 单个已知对象/字段的**值**（某单据某字段、某日历某时段） | **`qiqi query list`** | 一行命令，不需要域名与 TID |
-| 一次性看**字段清单/枚举/类型** | `qiqi describe fields` ＋ `ObjectField` | 见下「与 qiqi CLI 的分工」 |
+| 单个已知对象/字段的**值**（某单据某字段、某日历某时段） | **`qw data query list`** | 一行命令，不需要域名与 TID |
+| 一次性看**字段清单/枚举/类型** | `qw data describe fields` ＋ `ObjectField` | 见下「与 qw CLI 的分工」 |
 | 跨对象自由拼条件、CLI 表达不了的查询 | 本 Skill | 真正的强项 |
-| **要图片字段**（`bizType=img`） | 本 Skill 的 `ObjectField` 查询 | CLI 会静默漏 |
+| **要图片字段**（`bizType=img`） | 本 Skill 的 `ObjectField` 查询 | 历史 `qiqi describe fields` 曾漏；`qw` 覆盖范围先自测，图片字段以 `ObjectField` 为准 |
 
 > ⚠️ **最常见的误用**：为了查「某个已知字段的值」加载本 Skill → 发现没配 `env.local.json` → 找集群域名 → 放弃 → 回头用 CLI。
-> **这一圈纯属浪费。** 单对象单字段直接用 CLI，本 Skill 只在 CLI 表达不了时才上。
+> **这一圈纯属浪费。** 单对象单字段直接用 `qw`，本 Skill 只在 CLI 表达不了时才上。
 
 ### ⚠️ 没有 `env.local.json` 时的三步兜底（别硬猜域名）
 
-1. **取 Tenant-Id**：`qiqi auth status --offline --profile <环境名>` → 输出「租户: XXX (XXXXXXXXXXXXXXX)」，括号内即 TID。
-2. **⚠️ 不要用 `qiqi connection show` 当集群域名**：它给的是 CLI 网关 `https://cli.77hub.com`（公网），**不是** GraphQL 集群域名，直接套会打错地址。集群域名按 [cluster-and-tenant.md](references/cluster-and-tenant.md) 的候选逐个二分（判据：**200 = 该租户在这个集群，400 = 不在**）。
+1. **确认身份与锁定租户**：`qw workspace status --format json`（当前工作区绑定）与 `qw auth status --format json`（在线核验当前生效身份）；`qw auth list --format json` 可看本机保存的全部身份及绑定租户。从返回的租户绑定信息取 Tenant-Id（字段名随版本变化，以实际输出为准）。
+2. **⚠️ 不要把 `qw` 的网关当集群域名**：`qw` 的 gateway 是 `https://cli.77hub.com`（公网），**不是** GraphQL 集群域名，直接套会打错地址。集群域名按 [cluster-and-tenant.md](references/cluster-and-tenant.md) 的候选逐个二分（判据：**200 = 该租户在这个集群，400 = 不在**）。
 3. **配置别名**：复制 `scripts/env.example.json` → `scripts/env.local.json`，填 `{ "envs": { "<别名>": { "host": "<集群域名>", "tid": "<TID>" } } }`；也可用 `-Server`/`-Tid` 或 `QI_GQL_HOST`/`QI_GQL_TID` 临时传入。
-4. **兜底**：如果只是为了拿一个字段值，**直接退回 `qiqi query list`** —— 比配环境快得多。
+4. **兜底**：如果只是为了拿一个字段值，**直接退回 `qw data query list`** —— 比配环境快得多。
 
 - 接口**只读**，`mutation` 一律报 `Schema is not configured for mutations`，不存在写入通道。
 - 接口**无需鉴权**，租户完全由 `Tenant-Id` 请求头决定。正因如此，**必须显式指定租户**，绝不能让请求落到默认库。
 - ⚠️ **集群域名全部解析到 `10.x` 私网地址，只能在公司 VPN 隧道内访问**。未连 VPN 时的表现是 **TCP 超时 / 请求长时间无响应**，而**不是**报错——极易与「租户不对」「服务挂了」混淆，排查见 [troubleshooting.md](references/troubleshooting.md) 的「症状：请求超时 / 长时间无响应 / 连接挂起」。
-- 与之相对，**`qiqi` CLI 的网关 `cli.77hub.com` 是公网地址，网络层不需要 VPN**。断 VPN 时 `qiqi` 照常可用、本 Skill 必然不通，这是两者分工之外的另一条硬分界。
+- 与之相对，**`qw` CLI 的网关 `cli.77hub.com` 是公网地址，网络层不需要 VPN**。断 VPN 时 `qw` 照常可用、本 Skill 必然不通，这是两者分工之外的另一条硬分界。
 
 ## 三条铁律
 
@@ -89,7 +89,7 @@ node scripts/gql.mjs -e env-a -q '{ Department(maxResult:200){ id name } }' --al
 
 ## 查对象字段（核心能力）
 
-**字段元数据可以直接用 GraphQL 查，而且比 `qiqi describe fields` 更全（能查到图片字段）。**
+**字段元数据可以直接用 GraphQL 查；历史 `qiqi describe fields` 曾比它少且漏图片字段（2026-11-04 实测）。** `qw data describe fields` 的覆盖范围随版本/对象变化，要完整清单（尤其图片）以本 Skill 的 `ObjectField` 为准。
 
 ```powershell
 scripts\gql.ps1 -Env env-a -Fields Department     # 该对象全部字段，含 bizType=img
@@ -112,7 +112,7 @@ node scripts/gql.mjs -e env-a -O
 ```
 
 - 对象清单查 `ObjectType`，字段清单查 `ObjectField`（`id` 形如 `ObjectType.apiName`）。
-- **图片字段用 `bizType = 'img'` 判定**；`qiqi describe fields` 会静默漏掉这类字段（实测自定义对象漏 5 个：124 vs 119）。
+- **图片字段用 `bizType = 'img'` 判定**；历史 `qiqi describe fields` 曾静默漏掉这类字段（2026-11-04 实测自定义对象漏 5 个：124 vs 119）；迁移后 `qw data describe fields` 先自测，图片字段统一以 `ObjectField` 的 `bizType='img'` 为准。
 - 细节、类型取值与实测对照见 [object-fields.md](references/object-fields.md)。
 
 ## 用 Schema 取字段（另一条通道）
@@ -130,7 +130,7 @@ node scripts/gql.mjs -e env-a -O
 | --- | --- | --- |
 | `__type(DepartmentSchemaType)` | 435 | GraphQL 暴露的可选字段，含引用展开（`partyType`、`createdUser`…） |
 | `ObjectField` | 195 | 租户真实字段，**写 `criteriaStr` 只认这个** |
-| `qiqi describe fields` | 191 | 上面的子集，漏图片字段 |
+| 历史 `qiqi describe fields`（2026-11-04） | 191 | 上面的子集，当时漏图片字段；`qw data describe fields` 须按目标版本复测 |
 
 - **写查询/写脚本以 `ObjectField` 为准**；`__type` 用来确认字段名能否被选、标量类型是什么。
 - **自定义对象不在服务端 schema 里**，用 `Entities(names:["Cs…"])` 或 `ObjectField` 查字段。
@@ -152,20 +152,20 @@ node scripts/gql.mjs -e env-a -O
 | 传输 | 明文 HTTP，数据可读。不要把它当安全通道 |
 | 协议 | `/graphql` 与 `/graphql/withoutAuth` 行为完全一致；`Cookie`、`Access-Token` 都不影响结果 |
 
-## 与 qiqi CLI 的分工
+## 与 qw CLI 的分工
 
 | 需求 | 用哪个 |
 | --- | --- |
-| 常规取数、有 profile 的环境 | `qiqi query list --profile <环境>`（有字段元数据、有 total、带数据权限） |
+| 常规取数、已绑定工作区 | `qw data query list <ObjectType> ... --format json`（按当前登录身份与平台数据权限返回） |
 | 已知精确条件、要自由拼查询 | 本 Skill |
-| 查对象/字段元数据（尤其要图片字段） | 本 Skill 的 `ObjectType` / `ObjectField`，比 qiqi 更全 |
-| 需要枚举候选值 | `qiqi query values` |
-| 需要写入 | 只能走 `qiqi` / 平台脚本，本 Skill 无写入能力 |
+| 查对象/字段元数据（尤其要图片字段） | 本 Skill 的 `ObjectType` / `ObjectField`；配置定义也可用 `qw read field:<Obj>/*` |
+| 需要枚举候选值 | `qw data query values <ObjectType.field>` |
+| 需要写入 | 运行态 `qw data records ...` 或平台脚本；配置改动走 `qw change`（确认后）。本 Skill 无写入能力 |
 
-⚠️ 本接口**不走数据权限**（无鉴权），结果可能比当前用户在有权限的 CLI 里看到的多。**不要把这里的结果当作「该用户能看到的数据」**；涉及权限口径的结论必须回到 `qiqi` 复核。
+⚠️ 本接口**不走数据权限**（无鉴权），结果可能比当前用户在有权限的 `qw data` 里看到的多。**不要把这里的结果当作「该用户能看到的数据」**；涉及权限口径的结论必须回到 `qw data` 复核。
 
 ## 读取与输出纪律
 
 - 结果必须标注来源：集群域名 + Tenant-Id + 查询语句，缺一不可，否则无法复现。
 - 未命中时报告「当前租户 + 当前条件未查到」，不要下「数据不存在」的结论——可能是租户打错、字段名错或条件写错，先按 [troubleshooting.md](references/troubleshooting.md) 排除。
-- 不要臆测字段名。拿不准就先按 [object-fields.md](references/object-fields.md) 用 `ObjectField` 查真实字段名（比 `qiqi describe fields` 全），再拼数据查询。
+- 不要臆测字段名。拿不准就先按 [object-fields.md](references/object-fields.md) 用 `ObjectField` 查真实字段名（历史 `qiqi describe fields` 曾漏字段；现优先 `ObjectField` / `qw read field:<Obj>/*`），再拼数据查询。

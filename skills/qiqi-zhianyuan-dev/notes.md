@@ -13,7 +13,7 @@
 | **API 契约**：函数名、参数、返回值、入口点、示例 | **本技能** `references/` | 《智元平台开发说明文档》§5–§9 逐字切片 | 「`formOnLoad` 的 ctx 上有哪些方法？」「`qiqi.util.sum` 怎么调？」 |
 | **开发方法论**：该不该写脚本、前端还是后端、常见坑 | **本技能** `SKILL.md` | §0 铁律 + §4 决策树 + §10 风险控制 | 「这个需求要写脚本吗？」「为什么不生效？」 |
 | **产品定义**：有哪些数据项类型、预置规则、某能力哪年上线 | **`qiqi-product-knowledge`**（乐享 v2） | `[PL-*]` 等条目，带 `entry_id` | 「智元平台支持哪些字段类型？」「自定义页面哪期上线？」 |
-| **当前租户事实**：是否开通智元、有没有开发者角色、**某脚本实际怎么写的**、编译产物 | **`qiqi-cli`** 实测 | `JsfDefinition` / `JsfProcessRegister` 等对象 + 脚本编辑器调试态 | 「这个租户支持 `@backend/` 吗？」「我的脚本编译后变成什么？」 |
+| **当前租户事实**：是否开通智元、有没有开发者角色、**某脚本实际怎么写的**、编译产物 | **`qw` CLI** 实测 | 配置定义 `qw find` / `qw read`、运行态数据 `qw data`；历史实测对象见 §2.1 + 脚本编辑器调试态 | 「这个租户支持 `@backend/` 吗？」「我的脚本编译后变成什么？」 |
 
 ### 为什么产品定义不复制进本技能
 
@@ -26,7 +26,7 @@
 ### 冲突裁决顺序
 
 ```
-实测（qiqi-cli / 编辑器调试态）
+实测（qw CLI；历史证据为 qiqi / 编辑器调试态）
   > 客开内部文档 🔒
   > 在线文档 + 知识库（取发布日期较晚者）
 ```
@@ -39,9 +39,24 @@
 
 文档回答不了的问题（尤其是「这个租户行为如何」），走实测。智元平台文档 §11.4 记录的既有证据就是这么拿到的。
 
+### 2.0 `qw` 入口与工作区绑定（先做）
+
+新写的租户事实核验统一走 `qw` CLI；**业务命令没有单条 `--profile`**，租户由项目工作区 `weave.json` 绑定：
+
+```powershell
+qw workspace status                          # 先看当前目录的租户绑定、匹配身份与 .weave/ 缓存
+qw workspace init <目录> --profile <身份引用> # 仅未绑定且按团队规范初始化时执行；--profile 只属于 workspace init
+qw workspace sync                            # 已绑定时刷新 .weave/ 元数据、指南与索引
+qw auth list                                 # 查看本机保存的身份及绑定租户
+```
+
+- **只读核验**：配置定义与脚本正文用 `qw find` / `qw read`（例：`qw find jsf <脚本名> --format json` → `qw read jsf:<脚本名> --view detail --format json`）；运行态数据用 `qw data query list ...`；无落库验证 JSF / 视图 / 规则 / 表达式用 `qw test`。
+- **配置变更**：`qw change schema` 离线查变更模型，`qw change plan` 做只读预检并生成计划，`qw change apply` 才提交；**`apply` 前必须取得用户确认**，常规排查只读。
+- 本章的命令已按 `qw` 写法迁移；标注 2026-10 至 2026-11 的历史结论是当时 `qiqi` / 编辑器实测，保留原工具名与日期，不把它们写成已由 `qw` 复测的结论。
+
 ### 2.1 只读查询脚本定义与挂载
 
-用 `qiqi-cli` 查询（**只读**）。已证实可用的对象（来源：§11.4，租户 A 2026-10-10；末两行为 2026-11-26 生产租户补充）：
+配置定义优先用 `qw find` / `qw read`；以下对象与字段是历史 `qiqi` 只读查询已证实可用的运行态元数据（来源：§11.4，租户 A 2026-10-10；末两行为 2026-11-26 生产租户补充）。用 `qw data query list` 前先在目标版本/租户确认该对象可查；历史结论不自动等于 `qw` 已复测：
 
 | 对象 | 用途 | 实测已见 |
 | --- | --- | --- |
@@ -74,16 +89,16 @@
 
 ```powershell
 # ① 列某对象的前端脚本（先看清单与发布状态，不要先拉正文）
-qiqi query list BusinessRuleScriptlet --profile <环境名> `
-  --fields '["id","name","isRelease","injectionTimeId","scopeId","layerId"]' `
+qw data query list BusinessRuleScriptlet `
+  --fields id,name,isRelease,injectionTimeId,scopeId,layerId `
   --where objectType eq <ObjectType> --format json
 
 # ② 取正文（bodyContent 通常上千字符，必然落 large-output 文件，按返回的 path 读）
-qiqi query list BusinessRuleScriptlet --profile <环境名> `
-  --fields '["id","name","bodyContent"]' --where objectType eq <ObjectType> --format json
+qw data query list BusinessRuleScriptlet `
+  --fields id,name,bodyContent --where objectType eq <ObjectType> --format json
 ```
 
-- 输出是 `77hub.large-output` 时，`path` 指向完整 JSON，`rows[].bodyContent` 即脚本源码。
+- 若输出是 `77hub.large-output` 信封，`path` 指向完整 JSON，`rows[].bodyContent` 即脚本源码（输出形状以本机 `qw` 实际为准）。
 - `name` 是脚本在界面上显示的名字（中文，如「获得选项可用值」），**不是**函数名。
 - 一次 `--where objectType eq <对象>` 就能把该对象全部前端脚本 + 发布状态拿到，**不要按表名逐个试**（`Script`/`FeScript`/`ClientApiScript`/`JavascriptDefinition`/`UiScript`/`ScriptDefinition` 均为空）。
 
@@ -130,7 +145,7 @@ qiqi query list BusinessRuleScriptlet --profile <环境名> `
 | 通道 | 请求 `csFieldC` | 请求 `csFieldC<记录段>` | 结论 |
 | --- | --- | --- | --- |
 | **graphql（直连只读接口）** | 返回键 `csFieldC` ✅ | 返回键 `csFieldC<记录段>` ✅ | **不归一，请求什么返回什么** |
-| **qiqi CLI `query list --fields`** | 请求成功，但 rows 里是长名键 | 返回长名键 | **CLI 解析层归一并成长名** |
+| **历史 `qiqi` CLI `query list --fields`（2026-11-04）** | 请求成功，但 rows 里是长名键 | 返回长名键 | **当时 CLI 解析层归一并成长名；`qw` 是否复现须重测** |
 
 graphql 侧逐条验证过（2026-11-04，租户 D）：标量、枚举（`Gender.female`）、引用（`csRefField{ id name }` 级联）、`JsonObject` 图片（`{ images:[…], masterIndex }`）**四类字段、长短名各查一次，返回键均与请求名一致**。
 
@@ -142,10 +157,10 @@ graphql 侧逐条验证过（2026-11-04，租户 D）：标量、枚举（`Gende
 
 > 因此**不要断言「只能用长名」或「只能用短别名」**。两种写法都合法，**推荐统一用短别名**（可读性好、与 `apiName` 一致）；`update` 用短别名有 `脚本B`/`脚本C` 两个已发布脚本的成功先例。
 >
-> ⚠️ **唯一的坑在 CLI，不在 graphql**：`qiqi query list --fields '["csFieldC"]'` 请求成功，但 **rows 里的键是长名** `csFieldC<记录段>`，没有 `csFieldC`。用 CLI 结果做判断或拼数据时按短名取会**静默拿到 `undefined`**。
+> ⚠️ **历史实测的坑在 `qiqi` CLI 解析层，不在 graphql（2026-11-04）**：`qiqi query list --fields '["csFieldC"]'` 请求成功，但 **rows 里的键是长名** `csFieldC<记录段>`，没有 `csFieldC`；当时按短名取会**静默拿到 `undefined`**。迁移后用 `qw data query list` 核对前，先打印实际返回键名；不要在未复测时把该行为当成 `qw` 结论。
 >
 > - **写后端/前端脚本时不必加双名兜底**：脚本里的 `graphql()` 走的就是不归一的那一层。加一层 `readField(row, 短名, 长名)` 只是零成本防御，不是必需。
-> - **用 CLI 取数或核对时**要留意返回键是长名，别照抄请求名去取值。
+> - **用 `qw` 取数或核对时**先确认实际返回键名，别照抄请求名去取值；若目标版本仍归一成长名，就按长名取。
 >
 > 📌 实测补充（2026-11-04，租户 D）：`apiName` 以 `cs` 开头的字段共 3891 条，`isCustomizedField` **全部为 `true`**（非自定义 0 条）→ 本租户内「`cs` 开头的 `apiName` ＝ 自定义项短别名」成立。**不构成产品保证**，换租户仍以 `ObjectField` 为准，不要靠前缀推断。
 
@@ -162,15 +177,15 @@ Invoke-WebRequest -Uri 'http://<集群域名>/graphql' -Method Post -ContentType
 
 #### 2.5.2 `JsonObject`（图片）字段不在任何字段清单里
 
-**现象**：`describe fields <ObjectType>` 与 `query list --fields` 都**不返回** `type=JsonObject` 的字段。只查前者写脚本 → 直接漏字段，且**没有任何报错**。
+**历史现象（`qiqi`，2026-11-04 实测）**：`describe fields <ObjectType>` 与 `query list --fields` 都**不返回** `type=JsonObject` 的字段。只查前者写脚本 → 直接漏字段，且**没有任何报错**。改用 `qw` 后，`qw data describe fields` 是否已补齐这类字段仍需按目标版本/对象实测；完整配置字段以 `qw find` / `qw read field:<ObjectType>/*` 为准。
 
-**案例（2026-11-04，租户 D）**：某单据的「图片甲」「图片乙」两个图片字段，在 `describe fields` 返回的 119 个字段里**完全不存在**；同样也不在 `query list` 清单里。只有查元数据表才看得到：
+**历史案例（`qiqi` 实测，2026-11-04，租户 D）**：某单据的「图片甲」「图片乙」两个图片字段，在 `describe fields` 返回的 119 个字段里**完全不存在**；同样也不在 `query list` 清单里。只有查元数据表才看得到：
 
 ```powershell
-qiqi query list ObjectField --profile <环境名> `
-  --fields '["name","apiName","title","type","bizType","isEditable"]' `
-  --where objectType eq <ObjectType>
-# 只筛图片：再加 --where bizType eq img
+qw data query list ObjectField `
+  --fields name,apiName,title,type,bizType,isEditable `
+  --where objectType eq <ObjectType> --format json
+# 只筛图片：再加 --where bizType eq img（配置定义优先 qw read field:<ObjectType>/*）
 ```
 
 结果：`name=csFieldA<记录段>`、**`apiName=csFieldA`**、`type=JsonObject`、`bizType=img`。
@@ -197,7 +212,9 @@ qiqi query list ObjectField --profile <环境名> `
 
 ---
 
-### 2.6 `qiqi query list --where` 的正确写法（📌 2026-11-26 实测）
+### 2.6 `qw data query list --where` 的写法（📌 引号/空格规则来自历史 `qiqi` 实测）
+
+`qw 0.1.4 --help` 把 `--where` 定义为可重复的参数组 `--where <field> <operator> [values...]`。下表与报错信息来自 **2026-11-26 历史 `qiqi query list` 实测**，迁移后用于理解同类参数组；**首次在 `qw` 上使用含空格/特殊值或复杂组合前，先做一条最小查询验证**。
 
 **`--where` 吃三个独立参数：字段 / 运算符 / 值。** 关键是**不要给整段条件加引号**（加引号会把三段压成一个 token）；**只给「值」加引号是合法的**（值含空格时必须这么做）。
 
@@ -213,16 +230,16 @@ qiqi query list ObjectField --profile <环境名> `
 | `--where name eq New Showcode \| 新增项目编号`（值裸写且含空格） | ❌ `操作符 eq 需要 1 个值`（空格把值拆成多个 token） |
 
 - **一句话记法**：`--where` 后面**不整体加引号**；**只有值本身需要**（含空格/特殊字符）时才用引号包住值。
-- 需要 OR / NOT / 嵌套 / 跨字段组合 → 改用 `--input <path|->` 传结构化 JSON：
+- 需要 OR / NOT / 嵌套 / 跨字段组合 → 改用 `--input <path|->` 传结构化 JSON（`qw data query list --help` 的输入根字段为 `fields` / `where` / `orderBy` / `includes` / `offset` / `limit`；下表 JSON 形状为历史 `qiqi` 示例，迁移后先 `--dry-run` 或最小查询核对 `qw` 的 `where` 结构）：
 
   ```powershell
   '{"fields":["id","name"],"where":{"name":{"contains":"请假"}},"limit":5}' |
     Out-File -Encoding utf8 "$env:TEMP\q.json"
-  qiqi query list <ObjectType> --profile <环境名> --input "$env:TEMP\q.json" --format json
+  qw data query list <ObjectType> --input "$env:TEMP\q.json" --format json
   ```
 
-- `--input` 不得与 `--fields` / `--where` / `--limit` 等混用，`<ObjectType>` 仍是位置参数（详见 `qiqi-cli` 技能的 `references/list-query.md`）。
-- 字段不存在会报 `QUERY_DSL_FIELD_UNAVAILABLE`（`path` 指出第几个字段），关系字段（`a.b.title`）多数不可查 → 先查 `ObjectField` 确认字段名再过滤。
+- `--input` 不得与逐项查询参数混用，`<ObjectType>` 仍是位置参数（以 `qw data query list --help` 为准）。
+- 字段不存在时，历史 `qiqi` 会报 `QUERY_DSL_FIELD_UNAVAILABLE`（`path` 指出第几个字段）；`qw` 的报错以实际版本为准。关系字段（`a.b.title`）多数不可查 → 先用 `qw data describe fields`、`qw read field:<ObjectType>/*` 或 GraphQL `ObjectField` 确认字段名再过滤。
 
 ---
 

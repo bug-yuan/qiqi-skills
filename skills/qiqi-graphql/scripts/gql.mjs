@@ -190,7 +190,7 @@ async function gql(uri, tid, query) {
   if (obj.errors && obj.errors.length) {
     const msg = obj.errors[0].message;
     if (/Schema is not configured for mutations/.test(msg)) {
-      throw new Error('本接口只读，不支持 mutation。写入请走 qiqi 或平台脚本。');
+      throw new Error('本接口只读，不支持 mutation。写入请走 qw data records / qw change（配置变更需确认）或平台脚本。');
     }
     const m = msg.match(/invalid field '([^']+)' \(([^)]+) in metadata\)/);
     if (m) throw new Error(`criteriaStr 列名错误：'${m[1]}' 应为 '${m[2]}'`);

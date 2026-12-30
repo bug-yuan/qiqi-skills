@@ -219,7 +219,7 @@ function Get-Payload {
     if ($Obj.errors -and $Obj.errors.Count -gt 0) {
         $msg = $Obj.errors[0].message
         if ($msg -match 'Schema is not configured for mutations') {
-            throw '本接口只读，不支持 mutation。写入请走 qiqi 或平台脚本。'
+            throw '本接口只读，不支持 mutation。写入请走 qw data records / qw change（配置变更需确认）或平台脚本。'
         }
         if ($msg -match "invalid field '([^']+)' \(([^)]+) in metadata\)") {
             throw "criteriaStr 列名错误：'$($Matches[1])' 应为 '$($Matches[2])'"

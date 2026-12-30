@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | `__type(DepartmentSchemaType)` | **435** | GraphQL 对外暴露的全部可查字段，含引用对象的展开形态 |
 | `ObjectField` 元数据表 | **195** | 租户里真实存在的字段（数据库/表单一层） |
-| `qiqi describe fields` | **191** | 上述的子集，且漏图片字段 |
+| 历史 `qiqi describe fields`（2026-11-04） | **191** | 上述的子集，当时漏图片字段；`qw data describe fields` 须复测 |
 
 ### 435 比 195 多出来的 247 个是什么
 
@@ -91,7 +91,7 @@ hisVer<字段D><哈希后缀>
 | 想知道「这个对象实际有哪些字段」（写 `criteriaStr`、回填、建脚本） | `ObjectField` |
 | 找图片字段 `bizType=img` | `ObjectField`（schema 不分 bizType） |
 | 自定义对象 | `ObjectField` |
-| 枚举候选值 | `qiqi query values` |
+| 枚举候选值 | `qw data query values <ObjectType.field>` |
 
 **写查询/写脚本一律以 `ObjectField` 为准**；`__type` 用于确认某个字段名在 GraphQL 层到底能不能选、以及它的标量类型是什么。
 

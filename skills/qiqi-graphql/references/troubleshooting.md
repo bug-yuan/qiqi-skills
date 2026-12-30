@@ -90,7 +90,7 @@ invalid field 'createdAt' (createdAtId in metadata)
 
 ## 症状：`Schema is not configured for mutations`
 
-正常。本接口**只读**，没有任何写入通道。需要写入请走 `qiqi` 或平台脚本。
+正常。本接口**只读**，没有任何写入通道。需要写入请走 `qw data records`（运行态）、`qw change`（配置变更，确认后）或平台脚本。
 
 ## 症状：`__type(name:"X")` 返回空对象
 
@@ -133,18 +133,18 @@ __type(name:"DepartmentSchemaType")    → 435 个字段                ✅
 
 ## 症状：HTTPS 连不上
 
-本接口只有 HTTP。`https://graphql.….77hub.com` 会 TLS 握手失败。同时 `https://cli.77hub.com`（qiqi 网关）在本机 curl/PowerShell 下也可能 TLS 失败但 Node 可用——**那是 qiqi 的通道，与本接口无关**，不要混用。
+本接口只有 HTTP。`https://graphql.….77hub.com` 会 TLS 握手失败。同时 `https://cli.77hub.com` 是 CLI 网关（`qw` 的 gateway），其 TLS 表现随本机 client 和版本变化，先自测——**那是 CLI 的通道，与本接口无关**，不要混用。
 
 **注意与「请求超时」区分**：HTTPS 失败是 TLS 握手层的问题（改回 `http://` 即好）；而 `http://` 也超时的话，是本条之外的 VPN 问题，见上面的「症状：请求超时」。
 
-## 症状：GraphQL 条数和 qiqi 的 `total` 对不上
+## 症状：GraphQL 条数和运行时 CLI 的结果对不上
 
 正常，不是 bug：
 
 - GraphQL 无鉴权、**不做数据权限过滤**；
-- qiqi 按当前登录用户的数据权限过滤。
+- `qw data` 按当前登录身份与平台数据权限返回。
 
-GraphQL 的结果通常**更多**。要「某人实际能看到多少」必须用 qiqi。两者差异本身可能是有价值的权限排查线索。
+GraphQL 的结果通常**更多**。要「某人实际能看到多少」必须用 `qw data`。两者差异本身可能是有价值的权限排查线索。历史上曾用 `qiqi query list` 的 `total` 做过对照；迁移后若用 `qw data query list` 复核，先确认其返回形状再比较。
 
 ## 症状：中文乱码
 

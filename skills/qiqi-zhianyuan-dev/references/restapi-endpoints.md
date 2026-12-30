@@ -168,10 +168,13 @@ await restapi('identity', 'get', '/EpayOpeningBank/searchBanks', {
 1. **确认已发布**：后端脚本 `isRelease = true`，否则 `restapi` 根本不会跑。
 
    ```powershell
-   qiqi query list JsfDefinition --profile <环境名> --fields '["name","isRelease"]' --where name eq <脚本名>
+   qw find jsf <脚本名> --format json
+   qw read jsf:<脚本名> --view detail --format json
    ```
 
-   ⚠️ **`--where` 必须给成「字段 运算符 值」三个独立参数，不要给整段条件加引号**；写成 `--where "name eq '<脚本名>'"` 会被当成**一个** token，报 `must contain between 2 and 102 tokens`。值本身含空格时用引号包住值，或改用 `--input`（见 `notes.md` §2.6）。
+   先 `find` 定位当前租户的脚本，再 `read` 读取配置定义并确认发布状态（字段名以本机 `qw` 输出版本为准；历史 `qiqi` 查 `JsfDefinition.name/isRelease` 的实测证据保留在 `notes.md` §2.1）。
+
+   ⚠️ **运行态用 `qw data query list` 时，`--where` 的写法按 `qw` 的参数组规则**（详见 `notes.md` §2.6）；历史 `qiqi` 的引号/空格坑仅作对照，首次使用先做最小查询验证。
 2. **先打日志再判**：在脚本里 `console.log(JSON.stringify(res))`，平台会把 `console` 输出收集到返回值的 `logs` 字段（§8 返回值契约）。**不要凭接口名推断返回结构**。
 3. **单条最小样例**：`ids` 只传 1 条、`fromIds` 只传 1 条，先看 `status` 与 `data` 的实际层级（解决返回层级、超时、异步回查三类未闭环项）。
 4. **同步/异步各验一次**：`batchDo` 与 `asyncBatchDo` 分别调，记录返回差异。

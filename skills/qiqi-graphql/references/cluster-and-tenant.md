@@ -25,7 +25,7 @@ http://graphql.<区域>-<序号>.77hub.com/
 
 **不带 VPN 时的表现是 TCP 超时 / 请求长时间挂起，而不是报错** —— 这与「租户 ID 打错」「服务挂了」长得完全不同，不要往那两条方向排查。判定与处理见 [troubleshooting.md](troubleshooting.md) 的「症状：请求超时 / 长时间无响应 / 连接挂起」。
 
-**对照**：`qiqi` CLI 的网关 `cli.77hub.com` 解析到公网 IP，**网络层不需要 VPN**。所以断 VPN 时 `qiqi` 照常可用、本 Skill 必然不通。（`qiqi` 另有自己的鉴权与 profile 要求，那是另一回事。）
+**对照**：`qw` CLI 的网关 `cli.77hub.com` 解析到公网 IP，**网络层不需要 VPN**。所以断 VPN 时 `qw` 照常可用、本 Skill 必然不通。（`qw` 另有自己的鉴权与工作区绑定要求，那是另一回事。）
 
 ## 已验证的域名
 
@@ -74,15 +74,9 @@ http://graphql.<区域>-<序号>.77hub.com/
 ## 租户 ID 从哪来
 
 1. **GraphiQL 页面 URL**：`?tenantId=<TENANT_ID>`，最直接。
-2. **qiqi CLI**：`qiqi auth status --offline --profile <环境名>`，输出里的「租户: XXX (XXXXXXXXXXXXXXX)」，括号内即 Tenant-Id。这是批量取全量租户 ID 最快的方式：
+2. **qw CLI**：`qw auth list --format json` 列出本机保存的身份及其绑定租户；`qw auth status --format json` 在线核验当前生效身份与锁定租户；工作区内用 `qw workspace status --format json` 查看当前工作区锁定的租户。从返回的租户绑定信息中取 Tenant-Id（字段名随版本变化，以 `qw` 实际输出为准）。需要固定到目标身份时，按团队规范在目标项目执行 `qw workspace init <dir> --profile <身份引用>`，不要把 `--profile` 用成 `qw data` 的单条参数。
 
-```powershell
-foreach ($p in (qiqi auth list | Select-String -Pattern '\|\s*(\S+)\s*\|') ) { }
-# 更稳的做法：逐个 profile 查
-qiqi auth status --offline --profile <环境名> | Select-String '租户'
-```
-
-3. **qiqi connection**：`qiqi connection show --profile <环境名>` 给的是 CLI 网关（`https://cli.77hub.com`），**不是** GraphQL 集群域名，不能直接套用。
+3. **不要把 CLI 网关当 GraphQL 集群域名**：`qw` 的 gateway 是 `https://cli.77hub.com`，**不是** GraphQL 集群域名，不能直接套用。
 
 ## 如何确定一个新租户在哪个集群
 

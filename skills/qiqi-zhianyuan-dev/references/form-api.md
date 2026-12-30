@@ -168,7 +168,7 @@ field.required = true;
 
 - **写**用「`API名称.选项值编码`」字符串，**不要**用显示名（「上午」），也不要传 `{id:...}` 嵌套对象（平台不支持，见 `[PL-161]` 脚本书写规范第 4 条）。
 - 🔬 **读**的返回形态**官方无记载、本技能也未实测**：`form.getField('csXxx').value` 有可能是裸编码字符串，也有可能是对象（带 `value`/`id`/`title`）。**首次接入某选项字段时，先在调试态 `console.log` 打印一次真实值再定稿**；若要一次写对，按「字符串 / `{value}` / `{id}` / `{title}`」四形态兜底（这是零成本防御，不是已知结论）。
-- 选项集的取值清单用 CLI 查：`qiqi query values '<ObjectType>.<apiName>' --profile <环境名>`（返回 `label` + `value`，`value` 即选项值编码，形如 `<选项集编码>.001`）。
+- 选项集的取值清单用 CLI 查：`qw data query values '<ObjectType>.<apiName>' --format json`（从返回候选中取选项值编码，形如 `<选项集编码>.001`；若字段名/输出形状随版本不同，以本机实际输出为准）。
 - 选项字段的筛选/查询同样用编码字符串（`criteriaStr: "csXxx='<选项集编码>.001'"`）。
 
 ### 5.6 Query Data —— 在脚本里查数据

@@ -1,6 +1,6 @@
 ---
 name: qiqi-zhianyuan-dev
-description: 在企企智元平台（低代码扩展平台）上编写前端脚本（Form / List / VPage / qiqi.builder）与后端脚本（JSF）、或排查脚本不生效/报错/行为不符时使用。提供能力选型决策树、脚本挂载点与入口点、API 契约查询路由、官方文档自相矛盾（A 级冲突）清单、常见陷阱、脚本写法尺度（避免过度封装与过度配置）与交付前检查清单。需要写 GraphQL 聚合/分组查询（AggregateQueryList、aggr(expr, isGroup)、havingStr）时也查本技能 §8.6.1。产品定义走 qiqi-product-knowledge，租户事实走 qiqi-cli 实测。
+description: 在企企智元平台（低代码扩展平台）上编写前端脚本（Form / List / VPage / qiqi.builder）与后端脚本（JSF）、或排查脚本不生效/报错/行为不符时使用。提供能力选型决策树、脚本挂载点与入口点、API 契约查询路由、官方文档自相矛盾（A 级冲突）清单、常见陷阱、脚本写法尺度（避免过度封装与过度配置）与交付前检查清单。需要写 GraphQL 聚合/分组查询（AggregateQueryList、aggr(expr, isGroup)、havingStr）时也查本技能 §8.6.1。产品定义走 qiqi-product-knowledge，租户事实走 qw CLI 实测（配置定义 qw find/read，运行态数据 qw data）。
 ---
 
 # 智元平台脚本开发与排查
@@ -12,7 +12,7 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 本技能是**导航层**，正文在 `references/`：**9 份**为《智元平台开发说明文档》的**逐字切片**，**1 份**（`restapi-endpoints.md`）为手写件、只收 `restapi` 的请求载荷与自查顺序（端点清单以乐享 `[PL-311]` 为准）。三条边界：
 
 1. **产品定义**（有哪些数据项类型、预置规则、某能力哪年上线）→ 走 `qiqi-product-knowledge`（乐享「企企产品知识库」）。不要在 API 契约里找产品定义。
-2. **当前租户事实**（是否开通智元、有没有「开发者」角色、**某脚本到底怎么写的**、编译产物长什么样）→ 走 `qiqi-cli` **实测**。本文档不作保证，任何切片都不构成租户事实。
+2. **当前租户事实**（是否开通智元、有没有「开发者」角色、**某脚本到底怎么写的**、编译产物长什么样）→ 走 `qw` **实测**：配置定义与脚本正文用 `qw find` / `qw read`，运行态数据用 `qw data`；配置写入才用 `qw change`（`apply` 前必须取得用户确认）。本文档不作保证，任何切片都不构成租户事实，历史实测也不构成 `qw` 复测结论。
 3. **API 契约**（函数名、参数、返回值、入口点）→ `references/`。但**当 §10 列出文档矛盾时，一律以实测为准**。
 
 > ⚠️ **在线文档查不到 ≠ 不存在。** 企企官方在线文档并非记载全部功能；部分能力只在客开内部资料中说明（如 `@backend/` 引用公共后端脚本、未声明的后端函数 `unapprove`、若干未声明的 `restapi`）。见 `references/sources.md` §11.4 与 `references/risk-control.md` §10.2 B17/B18。**`restapi` 的端点清单与 `appName` 见乐享 `[PL-311]`；请求载荷见 `references/restapi-endpoints.md`。**
@@ -221,13 +221,13 @@ description: 在企企智元平台（低代码扩展平台）上编写前端脚�
 | `apiName`（短别名） | `ObjectField.apiName` | `csFieldA` | `csFieldB` |
 
 - **graphql 查询、级联查询（`a.b.c`）、`update` 更新，两种名字都可用，且 graphql 返回键跟随请求名（不归一）。** 实测佐证：`脚本B`（4 次 success）与 `脚本C`（2525 次）的 `update()` 载荷用**短别名**作键；`脚本A` 用短别名读、长名写。2026-11-04 用 GraphQL 只读接口对同一字段长短名各查一次，返回键与请求名一致（标量／枚举／引用级联／`JsonObject` 四类均验证）。
-- ⚠️ **归一行为只在 `qiqi query list` 的解析层**：请求 `--fields '["csFieldC"]'` 成功，但 rows 里的键是长名 `csFieldC<记录段>`。**用 CLI 取数时按短名取值会静默拿到 `undefined`** —— 用 CLI 核对数据时注意；写脚本（走 graphql）不受影响。
-- ⚠️ **图片字段（`bizType=img`、`type=JsonObject`）不出现在 `describe fields`，也不出现在 `query list` 字段清单里** —— 只查这两个接口会**静默漏字段**。必须查元数据表：
+- ⚠️ **历史实测（`qiqi`，2026-11-04）：归一行为只在 `qiqi query list` 的解析层**：请求 `--fields '["csFieldC"]'` 成功，但 rows 里的键是长名 `csFieldC<记录段>`。用历史 `qiqi` CLI 核对时按短名取值会静默拿到 `undefined`。**改用 `qw data query list` 后要在目标版本先打印返回值确认键名，不能把该历史行为直接当 `qw` 结论**；写脚本（走 graphql）不受 CLI 解析层影响。
+- ⚠️ **历史 `qiqi` 的 `describe fields` / `query list` 字段清单曾漏 `JsonObject` 图片字段（2026-11-04 实测）**；`qw data describe fields` 是否已补齐同样随版本/对象而变，先自测。完整配置字段以 `qw find` / `qw read field:<ObjectType>/*` 为准，运行态元数据表可用 `qw data query list ObjectField` 复核：
 
 ```powershell
-qiqi query list ObjectField --profile <环境名> `
-  --fields '["name","apiName","title","type","bizType"]' `
-  --where objectType eq <ObjectType>   # 三个独立参数，别整体加引号；详见 notes.md §2.6
+qw data query list ObjectField `
+  --fields name,apiName,title,type,bizType `
+  --where objectType eq <ObjectType> --format json   # --where 为独立参数组，详见 notes.md §2.6
 # 只看图片字段：--where bizType eq img
 ```
 
@@ -258,7 +258,7 @@ qiqi query list ObjectField --profile <环境名> `
 | **`restapi` 调不通 / 不知道该填什么 `appName`、`url`** | 乐享 `[PL-311]` 端点清单（`appName` 未标注者须实测） | `references/restapi-endpoints.md` §2 自查顺序：`isRelease` → 挂载 → `appName` → 权限/白名单 → 参数形态 |
 | **`restapi` 返回 `status:'success'` 但取不到数据** | ⚠️ 返回层级有文档冲突（`data[0]` vs `data.data[0]`） | `references/restapi-endpoints.md` §1.1 + `[PL-311]`「生单映射的返回层级」；先打日志再判 |
 | **字段清单里少了某个字段**（尤其图片） | 查 `ObjectField` 元数据表（`describe fields` 漏 `JsonObject`，见 §高频陷阱 26） | `notes.md` §2.5 |
-| 想确认真实编译产物 / 实际上下文注入    | **必须实测**：`qiqi-cli` 只读查询 + 脚本编辑器「调试」态               | 见 `notes.md` §实测路径                                               |
+| 想确认真实编译产物 / 实际上下文注入    | **必须实测**：`qw` 只读核验（配置 `qw find` / `qw read`，运行态 `qw data`）+ 脚本编辑器「调试」态 | 见 `notes.md` §实测路径                                               |
 | **聚合/分组查询报错或结果对不上** | ① 分组列是否都带 `isGroup: true` ② 是否漏写 `maxResult`（会返回全部分组） | `references/jsf-backend.md` §8.6.1；NULL 成组 vs 元组漏行见该节「分组键为 NULL」 |
 
 ## 引用规范

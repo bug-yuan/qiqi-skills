@@ -67,7 +67,7 @@ Department(criteriaStr: "name like '%部%'", maxResult: 3) { name }
   ```
 
   错误信息里括号内的 `createdAtId` 就是提示的正确列名——**报错信息本身会告诉你正确列名，这是最有效的排查手段**。
-- 拿不准列名时，先用 `qiqi describe fields --profile <环境> --object <ObjectType>` 看元数据里的实际列名。
+- 拿不准列名时，先用 `qw data describe fields <ObjectType>` 看常规字段元数据；完整配置字段用 `qw read field:<ObjectType>/*` 或 GraphQL `ObjectField`，若报错，括号中给出的 `xxxId` 是存储列名提示。
 
 ## 字段选择
 

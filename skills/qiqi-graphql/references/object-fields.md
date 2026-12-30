@@ -1,6 +1,6 @@
 # 查询对象字段元数据
 
-**能用 GraphQL 查字段定义，而且比 `qiqi describe fields` 更完整。** 全部结论 2026-11-04 实测。
+**能用 GraphQL 查字段定义；历史对照中比 `qiqi describe fields` 更完整（2026-11-04 实测）。** `qw data describe fields` 的覆盖范围随版本/对象变化，先自测；完整字段（尤其图片）一律以 `ObjectField` / `Entities` 为准。
 
 ## 最快的方式：脚本内置模式
 
@@ -105,12 +105,12 @@ node scripts/gql.mjs -e env-a -O
 
 ## 关键：补充 `bizType` 才能识别图片字段
 
-**`qiqi describe fields` 会静默漏掉图片字段，GraphQL 能查到。** 实测对照（某自定义对象）：
+**历史 `qiqi describe fields` 会静默漏掉图片字段（2026-11-04 实测），GraphQL 能查到；`qw data describe fields` 是否仍有同样盲区须按目标版本复测。** 实测对照（某自定义对象）：
 
 | 通道 | 字段数 |
 | --- | --- |
 | `ObjectField`（GraphQL） | **124** |
-| `qiqi describe fields` | 119 |
+| 历史 `qiqi describe fields`（2026-11-04） | 119 |
 
 差的 5 个是 `customizedFields` 加两个图片字段：
 
@@ -148,7 +148,7 @@ natureId          → enumType: PartyNature
 characterId       → enumType: DepartmentCharacter
 ```
 
-拿到 `enumType` 后，枚举候选值仍需 `qiqi query values` 查询（本接口未验证到枚举值根字段）。
+拿到 `enumType` 后，枚举候选值仍需 `qw data query values '<ObjectType>.<字段>' --format json` 查询（本 GraphQL 接口未验证到枚举值根字段）。
 
 ## 引用字段
 
@@ -166,17 +166,17 @@ characterId       → enumType: DepartmentCharacter
 
 `referEntityName` 即被引用对象。
 
-## 与 qiqi 的差异
+## 与历史 `qiqi describe fields` 的差异（2026-11-04 实测）
 
-| 维度 | GraphQL `ObjectField` | `qiqi describe fields` |
+| 维度 | GraphQL `ObjectField` | 历史 `qiqi describe fields` |
 | --- | --- | --- |
 | 字段数（Department） | **195** | 191 |
 | 字段数（自定义对象） | **124** | 119 |
-| 图片字段 | ✅ 有 | ❌ 漏 |
-| 唯一性 | — | qiqi 的结果是 GraphQL 的**真子集**，无 qiqi 独有字段 |
-| 输出 | 结构化，可只选需要的字段 | 大输出，需读 `77hub.large-output` 的 `path` |
+| 图片字段 | ✅ 有 | ❌ 当时漏 |
+| 唯一性 | — | 当时结果是 GraphQL 的**真子集**，无 `qiqi` 独有字段；`qw data describe fields` 须复测 |
+| 输出 | 结构化，可只选需要的字段 | 大输出需读 `77hub.large-output` 的 `path`（输出形状随 CLI 版本/命令变化） |
 
-**推荐**：需要完整字段清单（尤其涉及图片字段）时用 GraphQL；只需要「有哪些字段」的快速浏览时 qiqi 够用。
+**推荐**：需要完整字段清单（尤其涉及图片字段）时用 GraphQL `ObjectField` / `Entities`，或用 `qw read field:<ObjectType>/*` 读当前租户配置定义；只是快速浏览可先 `qw data describe fields <ObjectType>`，但其覆盖范围以实际输出为准。
 
 ## 注意
 
